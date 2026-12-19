@@ -158,9 +158,9 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                     buttonList.Items.Add(GetButtonName(i));
                 }
                 settingPowerButton.Enabled = GetController().GetPowerCount() == 0;
-                settingBrakeButton.Enabled = GetController().GetBrakeCount() == 0;
+                settingBrakeButton.Enabled = GetController().GetBrakeCount() == 0 && !GetController().IsAnalogueBrake();
                 removePowerButton.Enabled = GetController().GetPowerCount() == 0;
-                removeBrakeButton.Enabled = GetController().GetBrakeCount() == 0;
+                removeBrakeButton.Enabled = GetController().GetBrakeCount() == 0 && !GetController().IsAnalogueBrake();
 
                 settingsTabControl.Enabled = true;
 

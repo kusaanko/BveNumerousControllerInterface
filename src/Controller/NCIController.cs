@@ -45,6 +45,33 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
             return DEFAULT_SLIDER_MAX_VALUE;
         }
 
+        /// <summary>
+        /// ブレーキがアナログ入力かどうかを返します。アナログ入力のブレーキの場合、GetBrake()は常に0を返します。GetAnalogueBrake()の値を使用してください。
+        /// </summary>
+        /// <returns></returns>
+        public virtual bool IsAnalogueBrake()
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// アナログ入力のブレーキを取得します。IsAnalogueBrakeがtrueのときのみ有効です。
+        /// </summary>
+        /// <returns>アナログ入力のブレーキの値。0.0f=切、1.0f=常用最大</returns>
+        public virtual float GetAnalogueBrake()
+        {
+            return 0.0f;
+        }
+
+        /// <summary>
+        /// アナログ入力時のブレーキが今非常ブレーキであるかどうかを取得します。IsAnalogueBrakeがtrueのときのみ有効です。
+        /// </summary>
+        /// <returns>trueなら非常ブレーキ、falseなら常用ブレーキまたは切。</returns>
+        public virtual bool IsAnalogueBrakeEmergency()
+        {
+            return false;
+        }
+
         public virtual int GetPowerCount()
         {
             return 0;

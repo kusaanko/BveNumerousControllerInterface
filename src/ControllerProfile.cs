@@ -355,7 +355,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
         /// <returns></returns>
         public bool HasBrake(NCIController controller)
         {
-            return GetBrakeCount(controller) > 0;
+            return GetBrakeCount(controller) > 0 || controller.IsAnalogueBrake();
         }
 
         public bool HasReverser(NCIController controller)
@@ -678,6 +678,22 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                     preBrakeNotch = controller.GetBrake();
                     goto ret;
                 }
+            }
+            // アナログ入力なブレーキのコントローラー
+            if (controller.IsAnalogueBrake())
+            {
+                // ブレーキのコントローラーでアナログ入力を持っている場合、軸の値をそのまま使うモードになる
+                // アナログ入力を(クランプする範囲の最大値+1)倍することで全ての段数が等幅になるようにする。
+                preBrakeNotch = (int)(controller.GetAnalogueBrake() * maxValue);
+                if (preBrakeNotch >= maxValue)
+                {
+                    preBrakeNotch = maxValue - 1;
+                }
+                if (controller.IsAnalogueBrakeEmergency())
+                {
+                    preBrakeNotch = maxValue;
+                }
+                return preBrakeNotch;
             }
             if (GetBrakeCount(controller) == 0) return 0;
             bool[] buttons = controller.GetButtonsSafe();
@@ -1020,6 +1036,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                 controllers.AddRange(DIJoystick.Get());
                 controllers.AddRange(MultiTrainController.Get());
                 controllers.AddRange(PS2DenshadeGoType2.Get());
+                controllers.AddRange(PS2DenshadeGoRyojo.Get());
                 foreach (NumerousControllerPlugin plugin in NumerousControllerInterface.Plugins)
                 {
                     controllers.AddRange(plugin.GetAllControllers());
