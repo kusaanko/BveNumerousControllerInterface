@@ -146,7 +146,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                     SetButton(button, RIGHT_BUTTON, 11);
                     //レバーサー
                     button = (buffer[1] & 0xF0) >> 4;
-                    if (_powerNotchCount != 5 && _brakeNotchCount != 5)//P5B5だけビット位置が違う
+                    if (_powerNotchCount != 5 || _brakeNotchCount != 5)//P5B5だけビット位置が違う
                     {
                         button >>= 2;
                     }
