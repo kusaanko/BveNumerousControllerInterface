@@ -42,7 +42,37 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                 pluginConfigComboBox.SelectedIndex = 0;
             }
             this.resources = new System.ComponentModel.ComponentResourceManager(typeof(ConfigForm));
+#if DEBUG
+            ContextMenuStrip virtualMenu = new ContextMenuStrip(components);
+            virtualMenu.Items.Add("仮想旅情コントローラーを追加 / 操作", null, AddVirtualRyojoController);
+            virtualMenu.Items.Add("仮想旅情コントローラーを削除", null, RemoveVirtualRyojoController);
+            controllerList.ContextMenuStrip = virtualMenu;
+#endif
         }
+
+#if DEBUG
+        private void AddVirtualRyojoController(object sender, EventArgs e)
+        {
+            VirtualRyojoController controller = ControllerProfile.controllers.Find(item => item is VirtualRyojoController) as VirtualRyojoController;
+            if (controller == null)
+            {
+                controller = new VirtualRyojoController();
+                ControllerProfile.controllers.Add(controller);
+                UpdateControllers();
+                controllerList.SelectedItem = controller.GetName();
+            }
+            controller.ShowControls();
+        }
+
+        private void RemoveVirtualRyojoController(object sender, EventArgs e)
+        {
+            VirtualRyojoController controller = ControllerProfile.controllers.Find(item => item is VirtualRyojoController) as VirtualRyojoController;
+            if (controller == null) return;
+            ControllerProfile.controllers.Remove(controller);
+            controller.Dispose();
+            UpdateControllers();
+        }
+#endif
 
         protected override void OnLoad(EventArgs e)
         {

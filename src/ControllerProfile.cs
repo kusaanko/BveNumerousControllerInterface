@@ -1026,11 +1026,20 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                 COMController.GetCounterForUpdateControllerList() != s_preComPortCount) update = true;
             if (update)
             {
+#if DEBUG
+                List<NCIController> virtualControllers = controllers.FindAll(controller => controller is VirtualRyojoController);
+#endif
                 foreach (NCIController controller in controllers)
                 {
+#if DEBUG
+                    if (controller is VirtualRyojoController) continue;
+#endif
                     controller.Dispose();
                 }
                 controllers = new List<NCIController>();
+#if DEBUG
+                controllers.AddRange(virtualControllers);
+#endif
                 controllers.AddRange(COMController.Get());
                 controllers.AddRange(DenshadeGoShinkansen.Get());
                 controllers.AddRange(DIJoystick.Get());

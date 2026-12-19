@@ -87,6 +87,7 @@
     <Compile Include="Controller\NCIController.cs" />
     <Compile Include="Controller\MultiTrainController.cs" />
     <Compile Include="Controller\PS2DenshadeGoRyojo.cs" />
+    <Compile Include="Controller\VirtualRyojoController.cs" />
     <Compile Include="Controller\StringController.cs" />
     <Compile Include="NewNameDialog.cs">
       <SubType>Form</SubType>

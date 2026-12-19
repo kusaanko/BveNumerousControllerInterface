@@ -86,15 +86,10 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                                 break;
                         }
                         // 制動
-                        int raw_brake_value = Math.Min(Math.Max((byte) 0x23, buffer[0]), (byte) 0xD6);
                         // 0.0-1.0fに丸める。0x23がブレーキオフ、0xD6が常用最大。
                         // 0xD6と0xD7の値が安定しないので、0xD5–0xD6は読み取らないようにする。
                         // 0xD5未満の時は、ブレーキ値を更新しないことによって対応。
-                        if (raw_brake_value < 0xD5)
-                        {
-                            _brake = Math.Max(Math.Min((raw_brake_value - 0x23) / (float)(0xD4 - 0x23), 1.0f), 0.0f);
-                        }
-                        _brakeIsEmergency = buffer[0] > 0xD6; // 0xD7で非常ブレーキ
+                        DecodeBrake(buffer[0], ref _brake, out _brakeIsEmergency);
 
                         // ボタン
                         int button = buffer[4];
@@ -124,6 +119,16 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                     device.Close();
                 }
             }).Start();
+        }
+
+        internal static void DecodeBrake(byte input, ref float brake, out bool emergency)
+        {
+            int raw = Math.Min(Math.Max(0x23, (int)input), 0xD6);
+            if (raw < 0xD5)
+            {
+                brake = Math.Max(Math.Min((raw - 0x23) / (float)(0xD4 - 0x23), 1.0f), 0.0f);
+            }
+            emergency = input > 0xD6;
         }
 
         public override string[] GetButtonNames()
