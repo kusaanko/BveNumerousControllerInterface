@@ -55,13 +55,19 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
         }
 
         /// <summary>
-        /// アナログ入力のブレーキを取得します。IsAnalogueBrakeがtrueのときのみ有効です。
+        /// アナログ入力のブレーキ角度を取得します。IsAnalogueBrakeがtrueのときのみ有効です。
         /// </summary>
-        /// <returns>アナログ入力のブレーキの値。0.0f=切、1.0f=常用最大</returns>
+        /// <returns>ブレーキハンドルの角度。負の値も使用できます。角度を返す場合は入力範囲もオーバーライドしてください。</returns>
         public virtual float GetAnalogueBrake()
         {
             return 0.0f;
         }
+
+        /// <summary>アナログ入力の減圧側の端。既存プラグインの互換値は0です。</summary>
+        public virtual float GetAnalogueBrakeMinimum() { return 0.0f; }
+
+        /// <summary>アナログ入力の常用最大側の端。既存プラグインの互換値は1です。</summary>
+        public virtual float GetAnalogueBrakeMaximum() { return 1.0f; }
 
         /// <summary>
         /// アナログ入力時のブレーキが今非常ブレーキであるかどうかを取得します。IsAnalogueBrakeがtrueのときのみ有効です。

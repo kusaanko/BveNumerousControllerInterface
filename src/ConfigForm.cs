@@ -50,6 +50,17 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
 #endif
         }
 
+        private void BrakeHandleSettingsButton_Click(object sender, EventArgs e)
+        {
+            ControllerProfile profile = GetProfile();
+            NCIController controller = GetController();
+            if (profile == null || controller == null || !controller.IsAnalogueBrake()) return;
+            using (BrakeHandleForm form = new BrakeHandleForm(profile.BrakeHandle, controller, 0, false))
+            {
+                if (form.ShowDialog(this) == DialogResult.OK) profile.BrakeHandle = form.Result;
+            }
+        }
+
 #if DEBUG
         private void AddVirtualRyojoController(object sender, EventArgs e)
         {
@@ -189,6 +200,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                 }
                 settingPowerButton.Enabled = GetController().GetPowerCount() == 0;
                 settingBrakeButton.Enabled = GetController().GetBrakeCount() == 0 && !GetController().IsAnalogueBrake();
+                brakeHandleTab.Enabled = GetController().IsAnalogueBrake();
                 removePowerButton.Enabled = GetController().GetPowerCount() == 0;
                 removeBrakeButton.Enabled = GetController().GetBrakeCount() == 0 && !GetController().IsAnalogueBrake();
 

@@ -67,6 +67,9 @@
             this.tabPage2 = new System.Windows.Forms.TabPage();
             this.panel2 = new System.Windows.Forms.Panel();
             this.settingsTabControl = new System.Windows.Forms.TabControl();
+            this.brakeHandleTab = new System.Windows.Forms.TabPage();
+            this.brakeHandleDescriptionLabel = new System.Windows.Forms.Label();
+            this.brakeHandleSettingsButton = new System.Windows.Forms.Button();
             this.tabPage3 = new System.Windows.Forms.TabPage();
             this.powerCenterPositionNumericUpDown = new System.Windows.Forms.NumericUpDown();
             this.label5 = new System.Windows.Forms.Label();
@@ -135,6 +138,7 @@
             this.tabPage2.SuspendLayout();
             this.panel2.SuspendLayout();
             this.settingsTabControl.SuspendLayout();
+            this.brakeHandleTab.SuspendLayout();
             this.tabPage3.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.powerCenterPositionNumericUpDown)).BeginInit();
             this.tabPage5.SuspendLayout();
@@ -419,10 +423,31 @@
             this.settingsTabControl.Controls.Add(this.tabPage3);
             this.settingsTabControl.Controls.Add(this.tabPage5);
             this.settingsTabControl.Controls.Add(this.bveExConfigurationTabItem);
+            this.settingsTabControl.Controls.Add(this.brakeHandleTab);
             resources.ApplyResources(this.settingsTabControl, "settingsTabControl");
             this.settingsTabControl.Name = "settingsTabControl";
             this.settingsTabControl.SelectedIndex = 0;
             // 
+            // brakeHandleTab
+            //
+            this.brakeHandleTab.Controls.Add(this.brakeHandleDescriptionLabel);
+            this.brakeHandleTab.Controls.Add(this.brakeHandleSettingsButton);
+            resources.ApplyResources(this.brakeHandleTab, "brakeHandleTab");
+            this.brakeHandleTab.Name = "brakeHandleTab";
+            this.brakeHandleTab.UseVisualStyleBackColor = true;
+            //
+            // brakeHandleDescriptionLabel
+            //
+            resources.ApplyResources(this.brakeHandleDescriptionLabel, "brakeHandleDescriptionLabel");
+            this.brakeHandleDescriptionLabel.Name = "brakeHandleDescriptionLabel";
+            //
+            // brakeHandleSettingsButton
+            //
+            resources.ApplyResources(this.brakeHandleSettingsButton, "brakeHandleSettingsButton");
+            this.brakeHandleSettingsButton.Name = "brakeHandleSettingsButton";
+            this.brakeHandleSettingsButton.UseVisualStyleBackColor = true;
+            this.brakeHandleSettingsButton.Click += new System.EventHandler(this.BrakeHandleSettingsButton_Click);
+            //
             // tabPage3
             // 
             this.tabPage3.Controls.Add(this.SwapPowerAndBrakeCheckBox);
@@ -937,6 +962,8 @@
             this.tabPage2.PerformLayout();
             this.panel2.ResumeLayout(false);
             this.settingsTabControl.ResumeLayout(false);
+            this.brakeHandleTab.ResumeLayout(false);
+            this.brakeHandleTab.PerformLayout();
             this.tabPage3.ResumeLayout(false);
             this.tabPage3.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.powerCenterPositionNumericUpDown)).EndInit();
@@ -1009,6 +1036,9 @@
         private System.Windows.Forms.Button showLoadedPlugins;
         private System.Windows.Forms.ComboBox pluginConfigComboBox;
         private System.Windows.Forms.TabControl settingsTabControl;
+        private System.Windows.Forms.TabPage brakeHandleTab;
+        private System.Windows.Forms.Label brakeHandleDescriptionLabel;
+        private System.Windows.Forms.Button brakeHandleSettingsButton;
         private System.Windows.Forms.TabPage tabPage3;
         private System.Windows.Forms.ComboBox flexibleBrakeModeComboBox;
         private System.Windows.Forms.Label label2;

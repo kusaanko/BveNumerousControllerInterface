@@ -125,6 +125,9 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
         [DataMember(EmitDefaultValue = false)]
         public bool SwapPowerAndBrake;
 
+        [DataMember(EmitDefaultValue = false)]
+        public BrakeHandleSettings BrakeHandle;
+
         private int prePowerNotch;
         private int preBrakeNotch;
         private static int s_preDirectInputCount = -1;
@@ -684,14 +687,13 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             {
                 // ブレーキのコントローラーでアナログ入力を持っている場合、軸の値をそのまま使うモードになる
                 // アナログ入力を(クランプする範囲の最大値+1)倍することで全ての段数が等幅になるようにする。
-                preBrakeNotch = (int)(controller.GetAnalogueBrake() * maxValue);
+                if (controller.IsAnalogueBrakeEmergency()) return preBrakeNotch = maxValue;
+                double normalized;
+                if (!BrakeInputScale.TryNormalize(controller.GetAnalogueBrake(), controller.GetAnalogueBrakeMinimum(), controller.GetAnalogueBrakeMaximum(), out normalized)) return Math.Max(0, Math.Min(maxValue, preBrakeNotch));
+                preBrakeNotch = (int)(normalized * maxValue);
                 if (preBrakeNotch >= maxValue)
                 {
                     preBrakeNotch = maxValue - 1;
-                }
-                if (controller.IsAnalogueBrakeEmergency())
-                {
-                    preBrakeNotch = maxValue;
                 }
                 return preBrakeNotch;
             }
@@ -997,6 +999,10 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             if (profile.BveExValue != null)
             {
                 profile.BveExValue = new Dictionary<string, string>(BveExValue);
+            }
+            if (profile.BrakeHandle != null)
+            {
+                profile.BrakeHandle = profile.BrakeHandle.Clone();
             }
             profile.CalcDuplicated();
             return profile;

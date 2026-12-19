@@ -63,6 +63,13 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
         public static System.Windows.Forms.Timer TimerController;
         private bool _isUpdateController;
         private bool _isDisposeRequested;
+        private volatile bool _brakeSelectionPending;
+        private volatile bool _brakeStateReset;
+        private volatile bool _brakeConfigurationOpen;
+        private BrakeHandleSettings _activeBrakeSettings;
+        private string _activeBrakeController;
+        private readonly BrakeHandleState _brakeHandleState = new BrakeHandleState();
+        private long _brakeLastTimestamp;
         private static bool s_isRunningGetAllControllers;
         public static Version BveExPluginVersion;
         // string, Type, string
@@ -494,6 +501,8 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
 
         public void SetAxisRanges(int[][] ranges)
         {
+            _brakeSelectionPending = true;
+            _brakeStateReset = true;
             // ranges
             // ranges[axis][0] = min
             // ranges[axis][1] = max
@@ -558,6 +567,48 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
 
         public void Tick()
         {
+            if (_brakeSelectionPending && SettingsInstance != null && GetBrakeMax() > 0 && !string.IsNullOrEmpty(s_brakeController))
+            {
+                NCIController selected = Controllers.Find(c => c.GetName().Equals(s_brakeController));
+                if (selected != null)
+                {
+                    ControllerProfile profile = SettingsInstance.GetProfile(selected);
+                    BrakeHandleSettings selectedSettings = profile == null || profile.BrakeHandle == null || !selected.IsAnalogueBrake()
+                        ? null : profile.BrakeHandle.Clone();
+                    if (selectedSettings != null) selectedSettings.ConvertLegacyAngles(selected.GetAnalogueBrakeMinimum(), selected.GetAnalogueBrakeMaximum());
+                    bool invalidAngle = selectedSettings != null && selectedSettings.Mode == BrakeHandleMode.Angle &&
+                        (selectedSettings.Profiles == null || selectedSettings.SelectedProfile < 0 ||
+                         selectedSettings.SelectedProfile >= selectedSettings.Profiles.Count ||
+                         selectedSettings.Profiles[selectedSettings.SelectedProfile] == null ||
+                         !selectedSettings.Profiles[selectedSettings.SelectedProfile].IsValid(GetBrakeMax() - 1,
+                            BrakeInputScale.ToInput(selectedSettings.ReleasePosition, selected.GetAnalogueBrakeMinimum(), selected.GetAnalogueBrakeMaximum())));
+                    if (selectedSettings != null && (selectedSettings.AskAtStart || invalidAngle))
+                    {
+                        if (invalidAngle) MessageBox.Show("デフォルトの角度プロファイルは、この車両の常用段数に対応していません。操作方法を選択してください。", "ブレーキハンドル設定");
+                        using (BrakeHandleForm form = new BrakeHandleForm(selectedSettings, selected, GetBrakeMax() - 1, true))
+                        {
+                            if (form.ShowDialog() == DialogResult.OK)
+                            {
+                                selectedSettings = form.Result;
+                                if (form.Remember)
+                                {
+                                    profile.BrakeHandle.Mode = selectedSettings.Mode;
+                                    profile.BrakeHandle.SelectedProfile = selectedSettings.SelectedProfile;
+                                    SettingsInstance.SaveToXml();
+                                }
+                            }
+                            else if (invalidAngle)
+                            {
+                                selectedSettings.Mode = BrakeHandleMode.Existing;
+                            }
+                        }
+                    }
+                    _activeBrakeSettings = selectedSettings;
+                    _activeBrakeController = selected.GetName();
+                    _brakeStateReset = true;
+                    _brakeSelectionPending = false;
+                }
+            }
             _isUpdateController = true;
         }
 
@@ -569,7 +620,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                 return;
             }
             _isUpdateController = false;
-            if (ConfigFormInstance != null && !ConfigFormInstance.IsDisposed)
+            if (_brakeConfigurationOpen || (ConfigFormInstance != null && !ConfigFormInstance.IsDisposed))
             {
                 return;
             }
@@ -610,9 +661,37 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                     _prePowerLevel[controller] = powerLevel;
                 }
                 // 制動
-                if (controller.GetName().Equals(s_brakeController))
+                if (controller.GetName().Equals(s_brakeController) && !_brakeSelectionPending)
                 {
-                    int brakeLevel = profile.GetBrake(controller, GetBrakeMax());
+                    int brakeLevel;
+                    if (controller.IsAnalogueBrake() && _activeBrakeSettings != null &&
+                        controller.GetName().Equals(_activeBrakeController))
+                    {
+                        long now = Stopwatch.GetTimestamp();
+                        if (_brakeStateReset)
+                        {
+                            // 車両開始時は常用最大から開始し、操作による意図しない緩解を避ける。
+                            _brakeHandleState.Reset(1);
+                            _preBrakeLevel.Remove(controller);
+                            _brakeLastTimestamp = now;
+                            _brakeStateReset = false;
+                        }
+                        double seconds = Math.Min(0.25, Math.Max(0, (now - _brakeLastTimestamp) / (double)Stopwatch.Frequency));
+                        _brakeLastTimestamp = now;
+                        double position;
+                        double inputAngle = controller.GetAnalogueBrake();
+                        bool validPosition = BrakeInputScale.TryNormalize(inputAngle, controller.GetAnalogueBrakeMinimum(), controller.GetAnalogueBrakeMaximum(), out position);
+                        bool emergency = controller.IsAnalogueBrakeEmergency();
+                        if (validPosition || emergency)
+                            brakeLevel = _brakeHandleState.Update(_activeBrakeSettings, inputAngle, emergency, GetBrakeMax(), seconds,
+                                controller.GetAnalogueBrakeMinimum(), controller.GetAnalogueBrakeMaximum());
+                        else if (!_preBrakeLevel.TryGetValue(controller, out brakeLevel))
+                            brakeLevel = GetBrakeMax();
+                    }
+                    else
+                    {
+                        brakeLevel = profile.GetBrake(controller, GetBrakeMax());
+                    }
                     int preBrake;
                     if (!_preBrakeLevel.ContainsKey(controller))
                     {
@@ -677,9 +756,42 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
 
         public void Configure(IWin32Window owner)
         {
-            using (ConfigFormInstance= new ConfigForm())
+            NCIController selected = Controllers.Find(c => c.GetName().Equals(s_brakeController));
+            ControllerProfile beforeProfile = selected == null || SettingsInstance == null ? null : SettingsInstance.GetProfile(selected);
+            BrakeHandleSettings beforeSettings = beforeProfile == null ? null : beforeProfile.BrakeHandle;
+            _brakeConfigurationOpen = true;
+            try
             {
-                ConfigFormInstance.ShowDialog(owner);
+                using (ConfigFormInstance = new ConfigForm())
+                {
+                    ConfigFormInstance.ShowDialog(owner);
+                }
+                ControllerProfile afterProfile = selected == null || SettingsInstance == null ? null : SettingsInstance.GetProfile(selected);
+                BrakeHandleSettings afterSettings = afterProfile == null ? null : afterProfile.BrakeHandle;
+                if (!_brakeSelectionPending && selected != null && selected.GetName().Equals(_activeBrakeController) &&
+                    (beforeProfile != afterProfile || beforeSettings != afterSettings))
+                {
+                    BrakeHandleSettings updated = BrakeHandleSettings.UpdateSession(_activeBrakeSettings,
+                        beforeProfile == afterProfile ? beforeSettings : null, afterSettings);
+                    if (updated != null) updated.ConvertLegacyAngles(selected.GetAnalogueBrakeMinimum(), selected.GetAnalogueBrakeMaximum());
+                    if (updated != null && updated.Mode == BrakeHandleMode.Angle &&
+                        (updated.Profiles == null || updated.SelectedProfile < 0 || updated.SelectedProfile >= updated.Profiles.Count ||
+                         !updated.Profiles[updated.SelectedProfile].IsValid(GetBrakeMax() - 1,
+                            BrakeInputScale.ToInput(updated.ReleasePosition, selected.GetAnalogueBrakeMinimum(), selected.GetAnalogueBrakeMaximum()))))
+                    {
+                        MessageBox.Show("選択中の角度プロファイルは車両の常用段数に対応していません。車両を読み直して選択してください。", "ブレーキハンドル設定");
+                    }
+                    else
+                    {
+                        _activeBrakeSettings = updated;
+                        // 設定画面を開いていた時間は加圧・減圧に含めない。
+                        _brakeLastTimestamp = Stopwatch.GetTimestamp();
+                    }
+                }
+            }
+            finally
+            {
+                _brakeConfigurationOpen = false;
             }
         }
 

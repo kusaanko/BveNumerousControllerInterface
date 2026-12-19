@@ -67,6 +67,13 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="BinaryInfo.cs" />
+    <Compile Include="BrakeHandleSettings.cs" />
+    <Compile Include="BrakeHandleForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="BrakeHandleForm.Designer.cs">
+      <DependentUpon>BrakeHandleForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="ButtonFeature.cs" />
     <Compile Include="ConfigForm.cs">
       <SubType>Form</SubType>
@@ -87,6 +94,7 @@
     <Compile Include="Controller\NCIController.cs" />
     <Compile Include="Controller\MultiTrainController.cs" />
     <Compile Include="Controller\PS2DenshadeGoRyojo.cs" />
+    <Compile Include="Controller\RyojoBrakeDecoder.cs" />
     <Compile Include="Controller\VirtualRyojoController.cs" />
     <Compile Include="Controller\StringController.cs" />
     <Compile Include="NewNameDialog.cs">

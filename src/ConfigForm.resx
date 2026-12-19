@@ -3016,4 +3016,40 @@
   <data name="&gt;&gt;$this.Type" xml:space="preserve">
     <value>System.Windows.Forms.Form, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
+  <data name="brakeHandleTab.Location" type="System.Drawing.Point, System.Drawing">
+    <value>4, 29</value>
+  </data>
+  <data name="brakeHandleTab.Padding" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>4, 4, 4, 4</value>
+  </data>
+  <data name="brakeHandleTab.Size" type="System.Drawing.Size, System.Drawing">
+    <value>682, 339</value>
+  </data>
+  <data name="brakeHandleTab.TabIndex" type="System.Int32, mscorlib">
+    <value>3</value>
+  </data>
+  <data name="brakeHandleTab.Text" xml:space="preserve">
+    <value>ブレーキハンドル</value>
+  </data>
+  <data name="&gt;&gt;brakeHandleTab.Name" xml:space="preserve"><value>brakeHandleTab</value></data>
+  <data name="&gt;&gt;brakeHandleTab.Type" xml:space="preserve"><value>System.Windows.Forms.TabPage, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></data>
+  <data name="&gt;&gt;brakeHandleTab.Parent" xml:space="preserve"><value>settingsTabControl</value></data>
+  <data name="&gt;&gt;brakeHandleTab.ZOrder" xml:space="preserve"><value>3</value></data>
+  <data name="brakeHandleDescriptionLabel.AutoSize" type="System.Boolean, mscorlib"><value>True</value></data>
+  <data name="brakeHandleDescriptionLabel.Location" type="System.Drawing.Point, System.Drawing"><value>12, 15</value></data>
+  <data name="brakeHandleDescriptionLabel.Size" type="System.Drawing.Size, System.Drawing"><value>500, 18</value></data>
+  <data name="brakeHandleDescriptionLabel.TabIndex" type="System.Int32, mscorlib"><value>0</value></data>
+  <data name="brakeHandleDescriptionLabel.Text" xml:space="preserve"><value>アナログブレーキの操作方式、角度プロファイル、校正を設定します。</value></data>
+  <data name="&gt;&gt;brakeHandleDescriptionLabel.Name" xml:space="preserve"><value>brakeHandleDescriptionLabel</value></data>
+  <data name="&gt;&gt;brakeHandleDescriptionLabel.Type" xml:space="preserve"><value>System.Windows.Forms.Label, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></data>
+  <data name="&gt;&gt;brakeHandleDescriptionLabel.Parent" xml:space="preserve"><value>brakeHandleTab</value></data>
+  <data name="&gt;&gt;brakeHandleDescriptionLabel.ZOrder" xml:space="preserve"><value>0</value></data>
+  <data name="brakeHandleSettingsButton.Location" type="System.Drawing.Point, System.Drawing"><value>12, 42</value></data>
+  <data name="brakeHandleSettingsButton.Size" type="System.Drawing.Size, System.Drawing"><value>190, 28</value></data>
+  <data name="brakeHandleSettingsButton.TabIndex" type="System.Int32, mscorlib"><value>1</value></data>
+  <data name="brakeHandleSettingsButton.Text" xml:space="preserve"><value>ブレーキハンドル設定...</value></data>
+  <data name="&gt;&gt;brakeHandleSettingsButton.Name" xml:space="preserve"><value>brakeHandleSettingsButton</value></data>
+  <data name="&gt;&gt;brakeHandleSettingsButton.Type" xml:space="preserve"><value>System.Windows.Forms.Button, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></data>
+  <data name="&gt;&gt;brakeHandleSettingsButton.Parent" xml:space="preserve"><value>brakeHandleTab</value></data>
+  <data name="&gt;&gt;brakeHandleSettingsButton.ZOrder" xml:space="preserve"><value>1</value></data>
 </root>

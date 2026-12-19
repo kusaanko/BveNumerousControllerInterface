@@ -20,7 +20,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
         private bool _disposed;
 
         internal void SetPower(int power) { _power = power; }
-        internal void SetBrake(byte raw) { PS2DenshadeGoRyojo.DecodeBrake(raw, ref _brake, out _emergency); }
+        internal void SetBrake(byte raw) { RyojoBrakeDecoder.Decode(raw, ref _brake, ref _emergency); }
         internal void SetButton(int index, bool pressed) { _buttons[index] = pressed; }
         internal void ReleaseButtons() { Array.Clear(_buttons, 0, _buttons.Length); }
 
@@ -39,7 +39,9 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
         public override int GetPowerCount() { return 4; }
         public override int GetPower() { return _power; }
         public override bool IsAnalogueBrake() { return true; }
-        public override float GetAnalogueBrake() { return _brake; }
+        public override float GetAnalogueBrake() { return 30.0f + _brake * 150.0f; }
+        public override float GetAnalogueBrakeMinimum() { return 30.0f; }
+        public override float GetAnalogueBrakeMaximum() { return 180.0f; }
         public override bool IsAnalogueBrakeEmergency() { return _emergency; }
         public override bool IsDisposed() { return _disposed; }
         public override void Dispose()
@@ -198,7 +200,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                 g.DrawString("扉開閉", title, text, 170, 318);
                 g.DrawString("十字キー", small, text, 95, 390);
                 g.DrawString("入力状態", title, text, 400, 424);
-                g.DrawString(string.Format("力行 P{0}     生値 0x{1:X2}     常用 {2:P0}     非常 {3}",
+                g.DrawString(string.Format("力行 P{0}     生値 0x{1:X2}     角度 {2:0.0}°     非常 {3}",
                     _power, _rawBrake, _controller.GetAnalogueBrake(), _controller.IsAnalogueBrakeEmergency() ? "ON" : "OFF"), small, text, 400, 451);
                 g.DrawString("レバーをドラッグして操作", small, text, 400, 510);
             }

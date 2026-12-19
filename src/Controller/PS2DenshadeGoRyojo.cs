@@ -86,10 +86,8 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                                 break;
                         }
                         // 制動
-                        // 0.0-1.0fに丸める。0x23がブレーキオフ、0xD6が常用最大。
-                        // 0xD6と0xD7の値が安定しないので、0xD5–0xD6は読み取らないようにする。
-                        // 0xD5未満の時は、ブレーキ値を更新しないことによって対応。
-                        DecodeBrake(buffer[0], ref _brake, out _brakeIsEmergency);
+                        // 常用・非常の境界では入力の揺れを避けるため前の状態を維持する。
+                        RyojoBrakeDecoder.Decode(buffer[0], ref _brake, ref _brakeIsEmergency);
 
                         // ボタン
                         int button = buffer[4];
@@ -119,16 +117,6 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                     device.Close();
                 }
             }).Start();
-        }
-
-        internal static void DecodeBrake(byte input, ref float brake, out bool emergency)
-        {
-            int raw = Math.Min(Math.Max(0x23, (int)input), 0xD6);
-            if (raw < 0xD5)
-            {
-                brake = Math.Max(Math.Min((raw - 0x23) / (float)(0xD4 - 0x23), 1.0f), 0.0f);
-            }
-            emergency = input > 0xD6;
         }
 
         public override string[] GetButtonNames()
@@ -163,8 +151,11 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
 
         public override float GetAnalogueBrake()
         {
-            return _brake;
+            return 30.0f + _brake * 150.0f;
         }
+
+        public override float GetAnalogueBrakeMinimum() { return 30.0f; }
+        public override float GetAnalogueBrakeMaximum() { return 180.0f; }
 
         public override bool IsAnalogueBrakeEmergency()
         {
