@@ -26,10 +26,10 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
         private static List<MTCCartridge> _cartridges = new List<MTCCartridge>();
         private UsbDevice _device;
         private UsbEndpointReader _reader;
-        private int _breakNotchCount;
+        private int _brakeNotchCount;
         private int _powerNotchCount;
         private int _power;
-        private int _break;
+        private int _brake;
         private bool[] _buttons;
         private bool _loop;
         private bool _A_DEEP;
@@ -62,7 +62,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                                 wholeUsbDevice.SetConfiguration(1);
                                 wholeUsbDevice.ClaimInterface(0);
                             }
-                            controllers.Add(new MultiTrainController(device, cartridge.PowerCount, cartridge.BreakCount));
+                            controllers.Add(new MultiTrainController(device, cartridge.PowerCount, cartridge.BrakeCount));
                             break;
                         }
                     }
@@ -70,14 +70,14 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
             }
             return controllers;
         }
-        public MultiTrainController(UsbDevice device, int powerNotchCount, int breakNotchCount)
+        public MultiTrainController(UsbDevice device, int powerNotchCount, int brakeNotchCount)
         {
             this._device = device;
             _reader = device.OpenEndpointReader(ReadEndpointID.Ep01);
             _buttons = new bool[12];
             _loop = true;
             this._powerNotchCount = powerNotchCount;
-            this._breakNotchCount = breakNotchCount;
+            this._brakeNotchCount = brakeNotchCount;
             new Thread(() =>
             {
                 while (_loop)
@@ -88,7 +88,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                     if (code != ErrorCode.None) continue;
                     //ハンドル
                     int notch = buffer[1] & 0x0F;
-                    if (_powerNotchCount + _breakNotchCount > 14) //ノッチ数が4ビットで表せないとき
+                    if (_powerNotchCount + _brakeNotchCount > 14) //ノッチ数が4ビットで表せないとき
                     {
                         notch += buffer[1] & 0b00110000;
                     }
@@ -98,20 +98,20 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                         continue;
                     }
                     // EBから順に1,2,3,4,...
-                    if (notch <= breakNotchCount + 1)
+                    if (notch <= brakeNotchCount + 1)
                     {
                         _power = 0;
-                        _break = breakNotchCount - notch + 2;
+                        _brake = brakeNotchCount - notch + 2;
                     }
-                    else if (notch == breakNotchCount + 2)
+                    else if (notch == brakeNotchCount + 2)
                     {
                         _power = 0;
-                        _break = 0;
+                        _brake = 0;
                     }
                     else
                     {
-                        _power = notch - breakNotchCount - 2;
-                        _break = 0;
+                        _power = notch - brakeNotchCount - 2;
+                        _brake = 0;
                     }
                     //ボタン
                     int button = buffer[2];
@@ -146,7 +146,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                     SetButton(button, RIGHT_BUTTON, 11);
                     //レバーサー
                     button = (buffer[1] & 0xF0) >> 4;
-                    if (_powerNotchCount != 5 && _breakNotchCount != 5)//P5B5だけビット位置が違う
+                    if (_powerNotchCount != 5 && _brakeNotchCount != 5)//P5B5だけビット位置が違う
                     {
                         button >>= 2;
                     }
@@ -206,12 +206,12 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
 
         public override int GetBrakeCount()
         {
-            return _breakNotchCount + 1;
+            return _brakeNotchCount + 1;
         }
 
         public override int GetBrake()
         {
-            return _break;
+            return _brake;
         }
 
         public override bool HasReverser()
@@ -240,7 +240,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
 
         public override string GetName()
         {
-            return "MultiTrainController P" + _powerNotchCount + "B" + _breakNotchCount;
+            return "MultiTrainController P" + _powerNotchCount + "B" + _brakeNotchCount;
         }
 
         public override int[] GetSliders()
@@ -255,15 +255,15 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
         public int Pid;
         public int Rev;
         public int PowerCount;
-        public int BreakCount;
+        public int BrakeCount;
         
-        public MTCCartridge(int vid, int pid, int rev, int powerCount, int breakCount)
+        public MTCCartridge(int vid, int pid, int rev, int powerCount, int brakeCount)
         {
             this.Vid = vid;
             this.Pid = pid;
             this.Rev = rev;
             this.PowerCount = powerCount;
-            this.BreakCount = breakCount;
+            this.BrakeCount = brakeCount;
         }
     }
 }
