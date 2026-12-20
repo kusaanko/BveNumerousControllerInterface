@@ -39,9 +39,9 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
         public override int GetPowerCount() { return 4; }
         public override int GetPower() { return _power; }
         public override bool IsAnalogueBrake() { return true; }
-        public override float GetAnalogueBrake() { return 30.0f + _brake * 150.0f; }
-        public override float GetAnalogueBrakeMinimum() { return 30.0f; }
-        public override float GetAnalogueBrakeMaximum() { return 180.0f; }
+        public override float GetAnalogueBrake() { return _brake; }
+        internal override float GetLegacyBrakeMinimum() { return 30.0f; }
+        internal override float GetLegacyBrakeMaximum() { return 180.0f; }
         public override bool IsAnalogueBrakeEmergency() { return _emergency; }
         public override bool IsDisposed() { return _disposed; }
         public override void Dispose()
@@ -200,7 +200,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
                 g.DrawString("扉開閉", title, text, 170, 318);
                 g.DrawString("十字キー", small, text, 95, 390);
                 g.DrawString("入力状態", title, text, 400, 424);
-                g.DrawString(string.Format("力行 P{0}     生値 0x{1:X2}     角度 {2:0.0}°     非常 {3}",
+                g.DrawString(string.Format("力行 P{0}     生値 0x{1:X2}     位置 {2:0.000}     非常 {3}",
                     _power, _rawBrake, _controller.GetAnalogueBrake(), _controller.IsAnalogueBrakeEmergency() ? "ON" : "OFF"), small, text, 400, 451);
                 g.DrawString("レバーをドラッグして操作", small, text, 400, 510);
             }

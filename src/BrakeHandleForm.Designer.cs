@@ -87,8 +87,8 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             // 
             this.modeComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.modeComboBox.Items.AddRange(new object[] {
-            "従来の角度指定",
-            "角度プロファイル",
+            "従来の均等割り当て",
+            "位置プロファイル",
             "加圧・保持・減圧"});
             this.modeComboBox.Location = new System.Drawing.Point(90, 13);
             this.modeComboBox.Name = "modeComboBox";
@@ -126,7 +126,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             this.profileGroupBox.Size = new System.Drawing.Size(856, 382);
             this.profileGroupBox.TabIndex = 3;
             this.profileGroupBox.TabStop = false;
-            this.profileGroupBox.Text = "角度プロファイル";
+            this.profileGroupBox.Text = "位置プロファイル";
             // 
             // profilesLabel
             // 
@@ -197,7 +197,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             this.maxAngleLabel.Name = "maxAngleLabel";
             this.maxAngleLabel.Size = new System.Drawing.Size(95, 20);
             this.maxAngleLabel.TabIndex = 7;
-            this.maxAngleLabel.Text = "常用最大角度:";
+            this.maxAngleLabel.Text = "常用最大位置:";
             // 
             // maxAngleNumeric
             // 
@@ -229,7 +229,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             this.degreesLabel.Name = "degreesLabel";
             this.degreesLabel.Size = new System.Drawing.Size(20, 20);
             this.degreesLabel.TabIndex = 9;
-            this.degreesLabel.Text = "°";
+            this.degreesLabel.Text = "";
             // 
             // notchCountLabel
             // 
@@ -277,7 +277,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             this.currentAngleLabel.Name = "currentAngleLabel";
             this.currentAngleLabel.Size = new System.Drawing.Size(530, 20);
             this.currentAngleLabel.TabIndex = 13;
-            this.currentAngleLabel.Text = "現在角度: 取得できません";
+            this.currentAngleLabel.Text = "現在位置: 取得できません";
             // 
             // angleGrid
             // 
@@ -308,7 +308,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             // 
             // angleColumn
             // 
-            this.angleColumn.HeaderText = "開始角度 (°)";
+            this.angleColumn.HeaderText = "開始位置";
             this.angleColumn.MinimumWidth = 6;
             this.angleColumn.Name = "angleColumn";
             // 
@@ -376,7 +376,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             this.releaseLabel.Name = "releaseLabel";
             this.releaseLabel.Size = new System.Drawing.Size(100, 20);
             this.releaseLabel.TabIndex = 0;
-            this.releaseLabel.Text = "切位置 (°):";
+            this.releaseLabel.Text = "切位置:";
             // 
             // releaseNumeric
             // 
@@ -418,7 +418,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             this.fullLabel.Name = "fullLabel";
             this.fullLabel.Size = new System.Drawing.Size(100, 20);
             this.fullLabel.TabIndex = 3;
-            this.fullLabel.Text = "常用最大 (°):";
+            this.fullLabel.Text = "常用最大:";
             // 
             // fullNumeric
             // 
@@ -460,7 +460,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             this.holdLabel.Name = "holdLabel";
             this.holdLabel.Size = new System.Drawing.Size(100, 20);
             this.holdLabel.TabIndex = 6;
-            this.holdLabel.Text = "保持位置 (°):";
+            this.holdLabel.Text = "保持位置:";
             // 
             // holdNumeric
             // 
@@ -502,7 +502,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             this.deadZoneLabel.Name = "deadZoneLabel";
             this.deadZoneLabel.Size = new System.Drawing.Size(110, 20);
             this.deadZoneLabel.TabIndex = 9;
-            this.deadZoneLabel.Text = "保持不感帯 (°):";
+            this.deadZoneLabel.Text = "保持不感帯:";
             // 
             // deadZoneNumeric
             // 
@@ -637,7 +637,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             this.calibrationHelpLabel.Name = "calibrationHelpLabel";
             this.calibrationHelpLabel.Size = new System.Drawing.Size(780, 20);
             this.calibrationHelpLabel.TabIndex = 19;
-            this.calibrationHelpLabel.Text = "入力値はハンドル角度です。現在値は非常位置以外で取得してください。";
+            this.calibrationHelpLabel.Text = "入力値は減圧側を0、常用最大側を1とする位置です。現在値は非常位置以外で取得してください。";
             // 
             // okButton
             // 

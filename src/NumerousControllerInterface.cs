@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO.Ports;
 using System.Windows.Forms;
@@ -575,16 +575,16 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                     ControllerProfile profile = SettingsInstance.GetProfile(selected);
                     BrakeHandleSettings selectedSettings = profile == null || profile.BrakeHandle == null || !selected.IsAnalogueBrake()
                         ? null : profile.BrakeHandle.Clone();
-                    if (selectedSettings != null) selectedSettings.ConvertLegacyAngles(selected.GetAnalogueBrakeMinimum(), selected.GetAnalogueBrakeMaximum());
+                    if (selectedSettings != null) selectedSettings.ConvertLegacyAngles(selected.GetLegacyBrakeMinimum(), selected.GetLegacyBrakeMaximum());
                     bool invalidAngle = selectedSettings != null && selectedSettings.Mode == BrakeHandleMode.Angle &&
                         (selectedSettings.Profiles == null || selectedSettings.SelectedProfile < 0 ||
                          selectedSettings.SelectedProfile >= selectedSettings.Profiles.Count ||
                          selectedSettings.Profiles[selectedSettings.SelectedProfile] == null ||
                          !selectedSettings.Profiles[selectedSettings.SelectedProfile].IsValid(GetBrakeMax() - 1,
-                            BrakeInputScale.ToInput(selectedSettings.ReleasePosition, selected.GetAnalogueBrakeMinimum(), selected.GetAnalogueBrakeMaximum())));
+                            selectedSettings.ReleasePosition));
                     if (selectedSettings != null && (selectedSettings.AskAtStart || invalidAngle))
                     {
-                        if (invalidAngle) MessageBox.Show("デフォルトの角度プロファイルは、この車両の常用段数に対応していません。操作方法を選択してください。", "ブレーキハンドル設定");
+                        if (invalidAngle) MessageBox.Show("デフォルトの位置プロファイルは、この車両の常用段数に対応していません。操作方法を選択してください。", "ブレーキハンドル設定");
                         using (BrakeHandleForm form = new BrakeHandleForm(selectedSettings, selected, GetBrakeMax() - 1, true))
                         {
                             if (form.ShowDialog() == DialogResult.OK)
@@ -773,13 +773,13 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                 {
                     BrakeHandleSettings updated = BrakeHandleSettings.UpdateSession(_activeBrakeSettings,
                         beforeProfile == afterProfile ? beforeSettings : null, afterSettings);
-                    if (updated != null) updated.ConvertLegacyAngles(selected.GetAnalogueBrakeMinimum(), selected.GetAnalogueBrakeMaximum());
+                    if (updated != null) updated.ConvertLegacyAngles(selected.GetLegacyBrakeMinimum(), selected.GetLegacyBrakeMaximum());
                     if (updated != null && updated.Mode == BrakeHandleMode.Angle &&
                         (updated.Profiles == null || updated.SelectedProfile < 0 || updated.SelectedProfile >= updated.Profiles.Count ||
                          !updated.Profiles[updated.SelectedProfile].IsValid(GetBrakeMax() - 1,
-                            BrakeInputScale.ToInput(updated.ReleasePosition, selected.GetAnalogueBrakeMinimum(), selected.GetAnalogueBrakeMaximum()))))
+                            updated.ReleasePosition)))
                     {
-                        MessageBox.Show("選択中の角度プロファイルは車両の常用段数に対応していません。車両を読み直して選択してください。", "ブレーキハンドル設定");
+                        MessageBox.Show("選択中の位置プロファイルは車両の常用段数に対応していません。車両を読み直して選択してください。", "ブレーキハンドル設定");
                     }
                     else
                     {

@@ -29,16 +29,17 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
         [DataMember] public List<double> Thresholds = new List<double>();
         [DataMember] public double MaximumAngle;
         [DataMember] public bool UsesInputAngles;
+        [DataMember] public bool UsesPositions;
 
         public BrakeAngleProfile Clone()
         {
-            return new BrakeAngleProfile { Name = Name, MaximumAngle = MaximumAngle, UsesInputAngles = UsesInputAngles,
+            return new BrakeAngleProfile { Name = Name, MaximumAngle = MaximumAngle, UsesInputAngles = UsesInputAngles, UsesPositions = UsesPositions,
                 Thresholds = Thresholds == null ? new List<double>() : new List<double>(Thresholds) };
         }
 
         public bool IsValid(int serviceNotches, double releaseAngle)
         {
-            if (serviceNotches < 1 || !UsesInputAngles || double.IsNaN(releaseAngle) || double.IsInfinity(releaseAngle) ||
+            if (serviceNotches < 1 || !UsesPositions || double.IsNaN(releaseAngle) || double.IsInfinity(releaseAngle) ||
                 double.IsNaN(MaximumAngle) || double.IsInfinity(MaximumAngle) || MaximumAngle > 360 || MaximumAngle < -360) return false;
             if (Thresholds == null || Thresholds.Count == 0) return MaximumAngle > releaseAngle;
             if (Thresholds.Count != serviceNotches) return false;
@@ -77,8 +78,8 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
         {
             return new BrakeHandleSettings { Mode = BrakeHandleMode.Existing, AskAtStart = false,
                 Profiles = new List<BrakeAngleProfile> {
-                    new BrakeAngleProfile { Name = "汎用：80°", MaximumAngle = 80, UsesInputAngles = true },
-                    new BrakeAngleProfile { Name = "汎用：90°", MaximumAngle = 90, UsesInputAngles = true } },
+                    new BrakeAngleProfile { Name = "汎用：0.3333", MaximumAngle = 1.0 / 3.0, UsesPositions = true },
+                    new BrakeAngleProfile { Name = "汎用：0.4", MaximumAngle = 0.4, UsesPositions = true } },
                 ReleasePosition = 0, FullServicePosition = 1, HoldPosition = 0.45,
                 HoldDeadZone = 0.20, ApplyRate = 0.2, ReleaseRate = 0.2 };
         }
@@ -97,18 +98,19 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                 double.IsInfinity(maximum) || minimum >= maximum || double.IsNaN(ReleasePosition) ||
                 double.IsNaN(FullServicePosition) || ReleasePosition < 0 || FullServicePosition > 1 ||
                 ReleasePosition >= FullServicePosition) return;
-            double release = BrakeInputScale.ToInput(ReleasePosition, minimum, maximum);
-            double full = BrakeInputScale.ToInput(FullServicePosition, minimum, maximum);
             foreach (BrakeAngleProfile profile in Profiles)
             {
-                if (profile == null || profile.UsesInputAngles) continue;
+                if (profile == null || profile.UsesPositions) continue;
                 double previousMaximum = profile.MaximumAngle;
-                if (double.IsNaN(previousMaximum) || double.IsInfinity(previousMaximum) || previousMaximum <= 0) continue;
+                if (!profile.UsesInputAngles && (double.IsNaN(previousMaximum) || double.IsInfinity(previousMaximum) || previousMaximum <= 0)) continue;
                 if (profile.Thresholds != null)
                     for (int i = 0; i < profile.Thresholds.Count; i++)
-                        profile.Thresholds[i] = release + (full - release) * profile.Thresholds[i] / previousMaximum;
-                profile.MaximumAngle = full;
-                profile.UsesInputAngles = true;
+                        profile.Thresholds[i] = profile.UsesInputAngles
+                            ? (profile.Thresholds[i] - minimum) / (maximum - minimum)
+                            : ReleasePosition + (FullServicePosition - ReleasePosition) * profile.Thresholds[i] / previousMaximum;
+                profile.MaximumAngle = profile.UsesInputAngles
+                    ? (previousMaximum - minimum) / (maximum - minimum) : FullServicePosition;
+                profile.UsesPositions = true;
             }
         }
 
@@ -153,11 +155,11 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                 settings.SelectedProfile >= 0 && settings.SelectedProfile < settings.Profiles.Count)
             {
                 BrakeAngleProfile profile = settings.Profiles[settings.SelectedProfile];
-                double release = BrakeInputScale.ToInput(settings.ReleasePosition, inputMinimum, inputMaximum);
+                double release = settings.ReleasePosition;
                 if (profile != null && profile.IsValid(service, release))
                 {
                     int notch = 0;
-                    while (notch < service && inputAngle >= profile.GetThreshold(notch + 1, service, release)) notch++;
+                    while (notch < service && position >= profile.GetThreshold(notch + 1, service, release)) notch++;
                     return notch;
                 }
             }

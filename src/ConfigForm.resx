@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -3039,7 +3039,7 @@
   <data name="brakeHandleDescriptionLabel.Location" type="System.Drawing.Point, System.Drawing"><value>12, 15</value></data>
   <data name="brakeHandleDescriptionLabel.Size" type="System.Drawing.Size, System.Drawing"><value>500, 18</value></data>
   <data name="brakeHandleDescriptionLabel.TabIndex" type="System.Int32, mscorlib"><value>0</value></data>
-  <data name="brakeHandleDescriptionLabel.Text" xml:space="preserve"><value>アナログブレーキの操作方式、角度プロファイル、校正を設定します。</value></data>
+  <data name="brakeHandleDescriptionLabel.Text" xml:space="preserve"><value>アナログブレーキの操作方式、位置プロファイル、校正を設定します。</value></data>
   <data name="&gt;&gt;brakeHandleDescriptionLabel.Name" xml:space="preserve"><value>brakeHandleDescriptionLabel</value></data>
   <data name="&gt;&gt;brakeHandleDescriptionLabel.Type" xml:space="preserve"><value>System.Windows.Forms.Label, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></data>
   <data name="&gt;&gt;brakeHandleDescriptionLabel.Parent" xml:space="preserve"><value>brakeHandleTab</value></data>

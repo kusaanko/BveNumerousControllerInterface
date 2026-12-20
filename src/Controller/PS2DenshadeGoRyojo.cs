@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -151,11 +151,11 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
 
         public override float GetAnalogueBrake()
         {
-            return 30.0f + _brake * 150.0f;
+            return _brake;
         }
 
-        public override float GetAnalogueBrakeMinimum() { return 30.0f; }
-        public override float GetAnalogueBrakeMaximum() { return 180.0f; }
+        internal override float GetLegacyBrakeMinimum() { return 30.0f; }
+        internal override float GetLegacyBrakeMaximum() { return 180.0f; }
 
         public override bool IsAnalogueBrakeEmergency()
         {

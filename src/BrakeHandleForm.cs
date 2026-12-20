@@ -26,7 +26,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             controller = input;
             serviceNotches = Math.Max(0, notches);
             startup = onStart;
-            if (controller != null) settings.ConvertLegacyAngles(controller.GetAnalogueBrakeMinimum(), controller.GetAnalogueBrakeMaximum());
+            if (controller != null) settings.ConvertLegacyAngles(controller.GetLegacyBrakeMinimum(), controller.GetLegacyBrakeMaximum());
             InitializeComponent();
             refreshing = true;
             ConfigureInputRange();
@@ -73,8 +73,8 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             return (decimal)Math.Max((double)control.Minimum, Math.Min((double)control.Maximum, value));
         }
 
-        private double InputMinimum { get { return controller == null ? 0 : controller.GetAnalogueBrakeMinimum(); } }
-        private double InputMaximum { get { return controller == null ? 1 : controller.GetAnalogueBrakeMaximum(); } }
+        private double InputMinimum { get { return 0; } }
+        private double InputMaximum { get { return 1; } }
         private double InputSpan { get { return InputMaximum - InputMinimum; } }
         private double InputValue(double normalized) { return BrakeInputScale.ToInput(normalized, InputMinimum, InputMaximum); }
         private void ConfigureInputRange()
@@ -82,7 +82,10 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             if (double.IsNaN(InputMinimum) || double.IsInfinity(InputMinimum) || double.IsNaN(InputMaximum) ||
                 double.IsInfinity(InputMaximum) || InputMinimum >= InputMaximum || InputMinimum < -360 || InputMaximum > 360)
                 throw new ArgumentException("アナログブレーキの入力範囲が無効です。");
-            NumericUpDown[] positions = { releaseNumeric, fullNumeric, holdNumeric };
+            NumericUpDown[] positions = { releaseNumeric, fullNumeric, holdNumeric, deadZoneNumeric, maxAngleNumeric };
+            foreach (NumericUpDown input in positions) { input.DecimalPlaces = 4; input.Increment = 0.01m; }
+            maxAngleNumeric.Minimum = -360; maxAngleNumeric.Maximum = 360;
+            positions = new NumericUpDown[] { releaseNumeric, fullNumeric, holdNumeric };
             foreach (NumericUpDown input in positions)
             {
                 input.Minimum = (decimal)Math.Min(-360, InputMinimum);
@@ -116,7 +119,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             BrakeAngleProfile profile = SelectedProfile;
             refreshing = true;
             profileNameTextBox.Text = profile == null ? "" : profile.Name;
-            maxAngleNumeric.Value = Limit(maxAngleNumeric, profile == null ? 80 : profile.MaximumAngle);
+            maxAngleNumeric.Value = Limit(maxAngleNumeric, profile == null ? 1 : profile.MaximumAngle);
             bool uniform = profile == null || profile.Thresholds == null || profile.Thresholds.Count == 0;
             uniformCheckBox.Checked = uniform;
             notchCountLabel.Text = uniform ? "表示段数（参考）:" : "常用ノッチ段数:";
@@ -140,13 +143,13 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                 for (int i = 0; i < count; i++)
                 {
                     double angle = profile.GetThreshold(i + 1, count, (double)releaseNumeric.Value);
-                    int row = angleGrid.Rows.Add("B" + (i + 1), Math.Round(angle, 2).ToString("0.##", CultureInfo.CurrentCulture), "現在位置を設定");
+                    int row = angleGrid.Rows.Add("B" + (i + 1), Math.Round(angle, 4).ToString("0.####", CultureInfo.CurrentCulture), "現在位置を設定");
                     if (i == count - 1) angleGrid.Rows[row].HeaderCell.Value = "最大";
                 }
                 if (startup && !profile.IsValid(serviceNotches, (double)releaseNumeric.Value))
                     statusLabel.Text = "車両の常用段数とプロファイルが一致しません。";
                 else
-                    statusLabel.Text = uniform ? "車両の常用段数に合わせて均等に割り当てます。" : "開始角度を直接編集するか、現在位置を設定してください。";
+                    statusLabel.Text = uniform ? "車両の常用段数に合わせて均等に割り当てます。" : "開始位置を直接編集するか、現在位置を設定してください。";
             }
             angleColumn.ReadOnly = startup || uniformCheckBox.Checked;
             refreshing = false;
@@ -193,7 +196,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             if (uniformCheckBox.Checked)
             {
                 if (SelectedProfile.Thresholds != null && SelectedProfile.Thresholds.Count > 0 &&
-                    MessageBox.Show(this, "個別に設定した角度を破棄し、均等割り当てに変更しますか？", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    MessageBox.Show(this, "個別に設定した位置を破棄し、均等割り当てに変更しますか？", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 { refreshing = true; uniformCheckBox.Checked = false; refreshing = false; return; }
                 SelectedProfile.Thresholds = new List<double>();
             }
@@ -232,7 +235,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             double angle;
             if (!double.TryParse(Convert.ToString(e.FormattedValue), NumberStyles.Float, CultureInfo.CurrentCulture, out angle) ||
                 double.IsNaN(angle) || double.IsInfinity(angle) || angle < -360 || angle > SelectedProfile.MaximumAngle)
-            { angleGrid.Rows[e.RowIndex].ErrorText = "-360°以上、常用最大角度以下の数値を入力してください。"; e.Cancel = true; }
+            { angleGrid.Rows[e.RowIndex].ErrorText = "常用最大位置以下の数値を入力してください。"; e.Cancel = true; }
             else angleGrid.Rows[e.RowIndex].ErrorText = "";
         }
         private void angleGrid_CellEndEdit(object sender, DataGridViewCellEventArgs e)
@@ -247,7 +250,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             if (startup || e.RowIndex < 0 || e.ColumnIndex != captureColumn.Index || SelectedProfile == null) return;
             double angle;
             if (!TryCurrentAngle(out angle)) { MessageBox.Show(this, "コントローラーの入力と校正値を確認してください。非常位置では取得できません。", Text); return; }
-            angle = Math.Round(angle, 2);
+            angle = Math.Round(angle, 4);
             if (angle > SelectedProfile.MaximumAngle) maxAngleNumeric.Value = Limit(maxAngleNumeric, angle);
             if (uniformCheckBox.Checked)
             {
@@ -261,18 +264,16 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
         {
             angle = 0;
             if (controller == null || !controller.IsAnalogueBrake() || controller.IsAnalogueBrakeEmergency()) return false;
-            double normalized;
-            angle = controller.GetAnalogueBrake();
-            return BrakeInputScale.TryNormalize(angle, InputMinimum, InputMaximum, out normalized);
+            return BrakeInputScale.TryNormalize(controller.GetAnalogueBrake(), controller.GetAnalogueBrakeMinimum(), controller.GetAnalogueBrakeMaximum(), out angle);
         }
         private void UpdateCurrentAngle()
         {
             if (startup) return;
             double angle, normalized;
             if (controller != null && !controller.IsAnalogueBrakeEmergency() &&
-                BrakeInputScale.TryNormalize(controller.GetAnalogueBrake(), InputMinimum, InputMaximum, out normalized) && TryCurrentAngle(out angle))
-                currentAngleLabel.Text = "入力角度: " + angle.ToString("0.##") + "°";
-            else currentAngleLabel.Text = "入力角度: 取得できません";
+                BrakeInputScale.TryNormalize(controller.GetAnalogueBrake(), controller.GetAnalogueBrakeMinimum(), controller.GetAnalogueBrakeMaximum(), out normalized) && TryCurrentAngle(out angle))
+                currentAngleLabel.Text = "入力位置: " + angle.ToString("0.####");
+            else currentAngleLabel.Text = "入力位置: 取得できません";
             UpdateHoldRange();
         }
         private void UpdateHoldRange()
@@ -281,7 +282,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
             double width = (double)deadZoneNumeric.Value;
             double lower = Math.Max(InputMinimum, center - width);
             double upper = Math.Min(InputMaximum, center + width);
-            holdRangeLabel.Text = "保ちの範囲: " + lower.ToString("0.##") + "° ～ " + upper.ToString("0.##") + "°";
+            holdRangeLabel.Text = "保ちの範囲: " + lower.ToString("0.####") + " ～ " + upper.ToString("0.####");
             if (controller == null || !controller.IsAnalogueBrake())
             {
                 holdInputLabel.Text = "現在入力: 取得できません";
@@ -292,15 +293,15 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                 holdInputLabel.Text = "現在入力: 非常";
                 return;
             }
-            double input = controller.GetAnalogueBrake();
             double normalized;
-            if (!BrakeInputScale.TryNormalize(input, InputMinimum, InputMaximum, out normalized))
+            if (!BrakeInputScale.TryNormalize(controller.GetAnalogueBrake(), controller.GetAnalogueBrakeMinimum(), controller.GetAnalogueBrakeMaximum(), out normalized))
             {
                 holdInputLabel.Text = "現在入力: 取得できません";
                 return;
             }
+            double input = normalized;
             string operation = input < center - width ? "減圧" : input > center + width ? "加圧" : "保ち";
-            holdInputLabel.Text = "現在入力: " + input.ToString("0.##") + "°（" + operation + "）";
+            holdInputLabel.Text = "現在入力: " + input.ToString("0.####") + "（" + operation + "）";
         }
         private void inputTimer_Tick(object sender, EventArgs e) { UpdateCurrentAngle(); }
         private void calibrationNumeric_ValueChanged(object sender, EventArgs e) { if (!refreshing) RefreshGrid(); UpdateCurrentAngle(); }
@@ -308,7 +309,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
         private void addButton_Click(object sender, EventArgs e)
         {
             if (settings.Profiles == null) settings.Profiles = new List<BrakeAngleProfile>();
-            settings.Profiles.Add(new BrakeAngleProfile { Name = "新規プロファイル", MaximumAngle = (double)fullNumeric.Value, UsesInputAngles = true });
+            settings.Profiles.Add(new BrakeAngleProfile { Name = "新規プロファイル", MaximumAngle = (double)fullNumeric.Value, UsesPositions = true });
             RefreshProfiles(settings.Profiles.Count - 1);
         }
         private void copyButton_Click(object sender, EventArgs e)
@@ -327,9 +328,9 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
         {
             if (controller == null || !controller.IsAnalogueBrake() || controller.IsAnalogueBrakeEmergency())
             { MessageBox.Show(this, "非常位置以外でコントローラーの入力を確認してください。", Text); return; }
-            float value = controller.GetAnalogueBrake();
             double normalized;
-            if (!BrakeInputScale.TryNormalize(value, InputMinimum, InputMaximum, out normalized)) return;
+            if (!BrakeInputScale.TryNormalize(controller.GetAnalogueBrake(), controller.GetAnalogueBrakeMinimum(), controller.GetAnalogueBrakeMaximum(), out normalized)) return;
+            double value = normalized;
             NumericUpDown target = sender == captureReleaseButton ? releaseNumeric : sender == captureFullButton ? fullNumeric : holdNumeric;
             target.Value = Limit(target, value);
         }
@@ -337,17 +338,17 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
         {
             if (controller == null || !controller.IsAnalogueBrake() || controller.IsAnalogueBrakeEmergency())
             { MessageBox.Show(this, "非常位置以外でコントローラーの入力を確認してください。", Text); return; }
-            double value = controller.GetAnalogueBrake();
             double normalized;
-            if (!BrakeInputScale.TryNormalize(value, InputMinimum, InputMaximum, out normalized)) return;
-            decimal captured = Math.Round((decimal)value, 2, MidpointRounding.AwayFromZero);
+            if (!BrakeInputScale.TryNormalize(controller.GetAnalogueBrake(), controller.GetAnalogueBrakeMinimum(), controller.GetAnalogueBrakeMaximum(), out normalized)) return;
+            double value = normalized;
+            decimal captured = Math.Round((decimal)value, 4, MidpointRounding.AwayFromZero);
             decimal center = holdNumeric.Value;
             decimal width = deadZoneNumeric.Value;
             decimal lower = sender == captureHoldLowerButton ? captured : Math.Max((decimal)InputMinimum, center - width);
             decimal upper = sender == captureHoldUpperButton ? captured : Math.Min((decimal)InputMaximum, center + width);
-            decimal newCenter = Math.Round((lower + upper) / 2, 2, MidpointRounding.AwayFromZero);
+            decimal newCenter = Math.Round((lower + upper) / 2, 4, MidpointRounding.AwayFromZero);
             // 丸めで取得した境界が保ちの範囲外にならないよう、幅は切り上げる。
-            decimal newWidth = Math.Ceiling(Math.Max(newCenter - lower, upper - newCenter) * 100) / 100;
+            decimal newWidth = Math.Ceiling(Math.Max(newCenter - lower, upper - newCenter) * 10000) / 10000;
             if (lower >= upper || newWidth > deadZoneNumeric.Maximum)
             { MessageBox.Show(this, "保ちの下限が上限より小さくなるように取得してください。", Text); return; }
             holdNumeric.Value = newCenter;
@@ -364,7 +365,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
                     BrakeAngleProfile p = settings.Profiles[i];
                     int count = p.Thresholds == null || p.Thresholds.Count == 0 ? 1 : p.Thresholds.Count;
                     if (string.IsNullOrEmpty(p.Name) || p.Name.Trim().Length == 0 || !p.IsValid(count, (double)releaseNumeric.Value))
-                    { RefreshProfiles(i); MessageBox.Show(this, "プロファイル名と、昇順の開始角度を確認してください。", Text); return; }
+                    { RefreshProfiles(i); MessageBox.Show(this, "プロファイル名と、昇順の開始位置を確認してください。", Text); return; }
                 }
             }
             if (modeComboBox.SelectedIndex == (int)BrakeHandleMode.Angle && (SelectedProfile == null || (serviceNotches > 0 && !SelectedProfile.IsValid(serviceNotches, (double)releaseNumeric.Value))))

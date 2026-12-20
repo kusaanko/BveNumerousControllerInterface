@@ -21,40 +21,32 @@ internal static class BrakeHandleSettingsTests
             BrakeInputScale.TryNormalize(-31, -30, 180, out normalized))
             throw new Exception("Signed angle normalization failed");
         settings.Mode = BrakeHandleMode.Angle;
-        Equal(0, state.Update(settings, 30, false, 8, 0, 30, 180));
-        Equal(1, state.Update(settings, 40, false, 8, 0, 30, 180));
-        Equal(7, state.Update(settings, 80, false, 8, 0, 30, 180));
-        Equal(8, state.Update(settings, 30, true, 8, 0, 30, 180));
-        settings.Profiles[0].MaximumAngle = 140;
-        settings.Profiles[0].Thresholds.AddRange(new double[] { 40, 50, 60, 70, 80, 100, 140 });
-        Equal(3, state.Update(settings, 65, false, 8, 0, 30, 180));
-        settings.ReleasePosition = 0.2;
-        Equal(4, state.Update(settings, 75, false, 8, 0, 30, 180));
-        settings.ReleasePosition = 0;
-        Equal(4, state.Update(settings, 105, false, 9, 0, 30, 180));
-        BrakeHandleSettings signed = settings.Clone();
-        signed.Profiles[0].MaximumAngle = 40;
-        signed.Profiles[0].Thresholds = new System.Collections.Generic.List<double> { -20, -10, 0, 10, 20, 30, 40 };
-        Equal(3, state.Update(signed, 0, false, 8, 0, -30, 180));
+        Equal(0, state.Update(settings, 0, false, 8, 0, 0, 1));
+        Equal(7, state.Update(settings, 0.34, false, 8, 0, 0, 1));
+        Equal(8, state.Update(settings, 0, true, 8, 0, 0, 1));
         BrakeHandleSettings legacy = BrakeHandleSettings.CreateDefault();
-        legacy.ReleasePosition = 0.2; legacy.FullServicePosition = 0.8;
-        legacy.Profiles[0].UsesInputAngles = false;
-        legacy.Profiles[0].MaximumAngle = 80;
-        legacy.Profiles[0].Thresholds.AddRange(new double[] { 10, 40, 80 });
+        legacy.Profiles[0].UsesPositions = false;
+        legacy.Profiles[0].UsesInputAngles = true;
+        legacy.Profiles[0].MaximumAngle = 150;
+        legacy.Profiles[0].Thresholds.AddRange(new double[] { 60, 105, 150 });
         legacy.ConvertLegacyAngles(30, 180);
-        if (Math.Abs(legacy.Profiles[0].Thresholds[0] - 71.25) > 0.0001 ||
-            Math.Abs(legacy.Profiles[0].Thresholds[1] - 105) > 0.0001 || legacy.Profiles[0].MaximumAngle != 150)
-            throw new Exception("Legacy angle conversion failed");
+        if (Math.Abs(legacy.Profiles[0].Thresholds[0] - 0.2) > 0.0001 ||
+            Math.Abs(legacy.Profiles[0].Thresholds[1] - 0.5) > 0.0001 || Math.Abs(legacy.Profiles[0].MaximumAngle - 0.8) > 0.0001)
+            throw new Exception("Input angle migration failed");
         legacy.ConvertLegacyAngles(30, 180);
-        if (Math.Abs(legacy.Profiles[0].Thresholds[0] - 71.25) > 0.0001)
-            throw new Exception("Legacy angle conversion was applied twice");
+        if (Math.Abs(legacy.Profiles[0].Thresholds[0] - 0.2) > 0.0001) throw new Exception("Migration applied twice");
         legacy.Mode = BrakeHandleMode.Angle;
-        foreach (double input in new double[] { 30, 60, 71, 72, 100, 105, 149, 150, 180 })
-        {
-            double oldAngle = Math.Max(0, Math.Min(1, (input - 60) / 90)) * 80;
-            int oldNotch = oldAngle >= 80 ? 3 : oldAngle >= 40 ? 2 : oldAngle >= 10 ? 1 : 0;
-            Equal(oldNotch, state.Update(legacy, input, false, 4, 0, 30, 180));
-        }
+        Equal(2, state.Update(legacy, 0.5, false, 4, 0, 0, 1));
+        BrakeHandleSettings older = BrakeHandleSettings.CreateDefault();
+        older.ReleasePosition = 0.2; older.FullServicePosition = 0.8;
+        older.Profiles[0].UsesPositions = false; older.Profiles[0].UsesInputAngles = false;
+        older.Profiles[0].MaximumAngle = 80;
+        older.Profiles[0].Thresholds.AddRange(new double[] { 10, 40, 80 });
+        older.ConvertLegacyAngles(30, 180);
+        if (Math.Abs(older.Profiles[0].Thresholds[0] - 0.275) > 0.0001 ||
+            Math.Abs(older.Profiles[0].Thresholds[1] - 0.5) > 0.0001 || Math.Abs(older.Profiles[0].MaximumAngle - 0.8) > 0.0001)
+            throw new Exception("Older angle migration failed");
+        settings.Profiles[0].Thresholds.Add(0.2);
         settings.Mode = BrakeHandleMode.ManualLap;
         CheckHoldRange(settings);
         state.Reset(0);
@@ -66,7 +58,7 @@ internal static class BrakeHandleSettingsTests
         Equal(7, state.Update(settings, 0.5, false, 8, 0, 0, 1));
         BrakeHandleSettings clone = settings.Clone();
         clone.Profiles[0].Thresholds[0] = 1;
-        if (settings.Profiles[0].Thresholds[0] != 40) throw new Exception("Clone shares thresholds");
+        if (settings.Profiles[0].Thresholds[0] != 0.2) throw new Exception("Clone shares thresholds");
         BrakeHandleSettings before = settings.Clone();
         BrakeHandleSettings active = before.Clone();
         active.Mode = BrakeHandleMode.Angle;
@@ -84,7 +76,7 @@ internal static class BrakeHandleSettingsTests
             serializer.WriteObject(stream, settings);
             stream.Position = 0;
             BrakeHandleSettings restored = (BrakeHandleSettings)serializer.ReadObject(stream);
-            if (restored.Profiles[0].Thresholds[0] != 40 || !restored.Profiles[0].UsesInputAngles || restored.Mode != BrakeHandleMode.ManualLap)
+            if (restored.Profiles[0].Thresholds[0] != 0.2 || !restored.Profiles[0].UsesPositions || restored.Mode != BrakeHandleMode.ManualLap)
                 throw new Exception("Settings serialization failed");
         }
         Console.WriteLine("Brake handle tests passed.");

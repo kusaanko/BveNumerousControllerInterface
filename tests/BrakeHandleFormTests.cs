@@ -15,6 +15,8 @@ namespace Kusaanko.Bvets.NumerousControllerInterface.Controller
         public bool Emergency;
         public bool IsAnalogueBrake() { return true; }
         public float GetAnalogueBrake() { return Position; }
+        public float GetLegacyBrakeMinimum() { return Minimum; }
+        public float GetLegacyBrakeMaximum() { return Maximum; }
         public float GetAnalogueBrakeMinimum() { return Minimum; }
         public float GetAnalogueBrakeMaximum() { return Maximum; }
         public bool IsAnalogueBrakeEmergency() { return Emergency; }
@@ -49,10 +51,10 @@ internal static class BrakeHandleFormTests
             NumericUpDown count = Field<NumericUpDown>(form, "notchCountNumeric");
             Label range = Field<Label>(form, "holdRangeLabel");
             Label current = Field<Label>(form, "holdInputLabel");
-            if (!range.Text.Contains("67.5") || !range.Text.Contains("127.5") || !current.Text.Contains("保ち"))
+            if (!range.Text.Contains("0.25") || !range.Text.Contains("0.65") || !current.Text.Contains("保ち"))
                 throw new Exception("The hold range and current operation were not shown");
-            Field<NumericUpDown>(form, "deadZoneNumeric").Value = 15m;
-            if (!range.Text.Contains("82.5") || !range.Text.Contains("112.5"))
+            Field<NumericUpDown>(form, "deadZoneNumeric").Value = 0.1m;
+            if (!range.Text.Contains("0.35") || !range.Text.Contains("0.55"))
                 throw new Exception("The displayed hold range did not update");
             controller.Position = 60f;
             typeof(BrakeHandleForm).GetMethod("captureHoldBoundary_Click", BindingFlags.Instance | BindingFlags.NonPublic)
@@ -60,18 +62,18 @@ internal static class BrakeHandleFormTests
             controller.Position = 135f;
             typeof(BrakeHandleForm).GetMethod("captureHoldBoundary_Click", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(form, new object[] { Field<Button>(form, "captureHoldUpperButton"), EventArgs.Empty });
-            if (!range.Text.Contains("60") || !range.Text.Contains("135"))
+            if (!range.Text.Contains("0.2") || !range.Text.Contains("0.7"))
                 throw new Exception("The hold boundaries were not captured: " + range.Text);
             controller.Position = 105f;
             if (grid.Rows.Count != 7 || !uniform.Checked) throw new Exception("Initial uniform profile was not displayed");
             typeof(BrakeHandleForm).GetMethod("angleGrid_CellContentClick", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(form, new object[] { grid, new DataGridViewCellEventArgs(2, 2) });
-            if (uniform.Checked || Math.Abs(form.Result.Profiles[0].Thresholds[2] - 105) > 0.01)
+            if (uniform.Checked || Math.Abs(form.Result.Profiles[0].Thresholds[2] - 0.5) > 0.01)
                 throw new Exception("Current calibrated position was not captured in the selected row");
-            grid.Rows[0].Cells[1].Value = "65";
+            grid.Rows[0].Cells[1].Value = "0.25";
             typeof(BrakeHandleForm).GetMethod("angleGrid_CellEndEdit", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(form, new object[] { grid, new DataGridViewCellEventArgs(1, 0) });
-            if (form.Result.Profiles[0].Thresholds[0] != 65) throw new Exception("Editing a table cell was not saved");
+            if (form.Result.Profiles[0].Thresholds[0] != 0.25) throw new Exception("Editing a table cell was not saved");
             count.Value = 8;
             if (grid.Rows.Count != 8 || form.Result.Profiles[0].Thresholds.Count != 8)
                 throw new Exception("Changing the notch count did not update the table and profile");
@@ -88,12 +90,12 @@ internal static class BrakeHandleFormTests
             Button capture = Field<Button>(signed, "captureHoldButton");
             typeof(BrakeHandleForm).GetMethod("captureCalibration_Click", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(signed, new object[] { capture, EventArgs.Empty });
-            if (Field<NumericUpDown>(signed, "holdNumeric").Value != -15m)
+            if (Math.Abs(Field<NumericUpDown>(signed, "holdNumeric").Value - 0.0714m) > 0.0001m)
                 throw new Exception("Negative input angle was not captured");
             DataGridView signedGrid = Field<DataGridView>(signed, "angleGrid");
             typeof(BrakeHandleForm).GetMethod("angleGrid_CellContentClick", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(signed, new object[] { signedGrid, new DataGridViewCellEventArgs(2, 0) });
-            if (signed.Result.Profiles[0].Thresholds[0] != -15)
+            if (Math.Abs(signed.Result.Profiles[0].Thresholds[0] - 0.0714) > 0.00001)
                 throw new Exception("Negative input angle was not captured as a notch threshold");
         }
         Console.WriteLine("Brake handle form tests passed.");
