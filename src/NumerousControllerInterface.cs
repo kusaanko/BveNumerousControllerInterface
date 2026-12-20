@@ -19,7 +19,7 @@ namespace Kusaanko.Bvets.NumerousControllerInterface
     public class NumerousControllerInterface : IInputDevice
     {
         private static bool DebugUpdater = false;
-        public static int IntVersion { get { return 19; } }
+        public static int IntVersion { get { return 20; } }
         public static string UserAgent = "NumerousContollerInterfaceUpdater v" + IntVersion;
 
         public static List<NCIController> Controllers;
